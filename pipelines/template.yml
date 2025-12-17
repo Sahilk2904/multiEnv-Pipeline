@@ -1,0 +1,85 @@
+
+
+parameters:
+- name: enviroment # Required as first property.
+  
+
+stages:
+- stage: build
+  jobs:
+      - job:
+        steps:
+        - task: TerraformInstaller@1
+          displayName: Terraform Install
+          inputs:
+            terraformVersion: 'latest'
+        - task: TerraformTask@5
+          displayName: Terraform INIT
+          inputs:
+            provider: 'azurerm'
+            command: 'init'
+            workingDirectory: '$(work_dir)'
+            backendServiceArm: 'SahilMahConn'
+            backendAzureRmStorageAccountName: 'sahilstg'
+            backendAzureRmContainerName: 'sahilcontainer'
+            backendAzureRmKey: '${{ parameters.enviroment }}.sahil'
+          
+        - task: TerraformTask@5
+          inputs:
+            provider: 'azurerm'
+            command: 'validate'
+            workingDirectory: ''$(work_dir)'
+      
+        - task: TerraformTask@5
+          displayName: Terraform format
+          inputs:
+            provider: 'azurerm'
+            command: 'custom'
+            workingDirectory: '$(work_dir)'
+            outputTo: 'console'
+            customCommand: 'fmt'
+            environmentServiceNameAzureRM: 'Sahilconnection'
+        
+        - task: TerraformTask@5
+          displayName: Terraform Plan
+          inputs:
+            provider: 'azurerm'
+            command: 'plan'
+            workingDirectory: '$(work_dir)'
+            commandOptions: '--var-file=${{ parameters.enviroment }}.terraform.tfvars'
+            environmentServiceNameAzureRM: 'Sahilconnection'
+    
+- stage: Manualvalidation_and_deploy
+  condition: and(succeeded(), eq(variables['Build.SourceBranchName'], 'main'))
+  jobs:
+      - job: ManualValidation
+        displayName: Manual validation
+        pool: server
+        steps:
+            - task: ManualValidation@1
+              inputs:
+                notifyUsers: 'sahil.kumar@lahaneprashansagmail.onmicrosoft.com'
+                approvers: 'sahil.kumar@lahaneprashansagmail.onmicrosoft.com'
+                instructions: 'Please approve my changes'
+
+      - job: apply
+        pool: Default
+        steps:
+            - task: TerraformTask@5
+              displayName: Terraform INIT
+              inputs:
+                provider: 'azurerm'
+                command: 'init'
+                workingDirectory: '$(work_dir)'
+                backendServiceArm: 'SahilMahConn'
+                backendAzureRmStorageAccountName: 'sahilstg'
+                backendAzureRmContainerName: 'sahilcontainer'
+                backendAzureRmKey: '${{ parameters.enviroment }}.sahil'
+            - task: TerraformTask@5
+              displayName: Terraform Apply
+              inputs:
+                provider: 'azurerm'
+                command: 'apply'
+                workingDirectory: '$(work_dir)'
+                commandOptions: '--var-file=${{ parameters.enviroment }}.terraform.tfvars'
+                environmentServiceNameAzureRM: 'Sahilconnection'

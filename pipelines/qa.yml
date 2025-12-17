@@ -1,0 +1,10 @@
+trigger: none
+pool: Default
+
+variables:
+    word_dir: '$(System.DefaultWorkingDirectory)/enviroment'
+
+stages:
+    - template: template.yml
+      parameters:
+        environment: qa
